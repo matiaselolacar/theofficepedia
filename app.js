@@ -4,28 +4,115 @@ const SUPABASE_ANON_KEY = "sb_publishable_yn33m6AfxXxAVC9m12ZEHA_7L9YiqRr";
 const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.startsWith("PEGAR_");
 const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-const questions = [
- {q:"¿En qué ciudad está ubicada la sucursal de Dunder Mifflin?",a:["Scranton","Albany","Buffalo","Utica"],c:0},
- {q:"¿Cuál es el segundo nombre de Michael Scott?",a:["Gary","Garry","George","Gareth"],c:1},
- {q:"¿Cómo se llama el alter ego de Dwight?",a:["Agent Schrute","Date Mike","Recyclops","The Hay King"],c:2},
- {q:"¿Qué instrumento toca Andy Bernard?",a:["Guitarra","Banjo","Ukelele","Violín"],c:1},
- {q:"¿Cuál es el apellido de soltera de Pam?",a:["Beesly","Halpert","Martin","Flenderson"],c:0},
- {q:"¿Qué vende Dunder Mifflin?",a:["Papel","Impresoras","Muebles","Material informático"],c:0},
- {q:"¿Cómo se llama el gato de Angela?",a:["Sprinkles","Garfield","Bandit","Mittens"],c:0},
- {q:"¿Qué personaje es conocido por su pasión por la remolacha?",a:["Kevin","Creed","Dwight","Stanley"],c:2},
- {q:"¿Cuál es el nombre de la empresa que compra Dunder Mifflin?",a:["Sabre","Staples","Nashua","WUPHF"],c:0},
- {q:"¿Qué deporte practica Michael en el episodio de la oficina olímpica?",a:["Básquetbol","Vóleibol","Fútbol","Bolos"],c:1},
- {q:"¿Cómo se llama el documentalista que aparece en la serie?",a:["Brian","Clark","Danny","Roy"],c:0},
- {q:"¿Qué apodo usa Jim para Dwight en sus bromas?",a:["D-Money","Dwigt","Big Tuna","Schrutey"],c:1},
- {q:"¿En qué lugar se casan Jim y Pam?",a:["Niagara Falls","Scranton","New York","Philadelphia"],c:0},
- {q:"¿Qué bebida derrama Kevin sobre el suelo y trata de limpiar?",a:["Café","Sopa","Chili","Chocolate caliente"],c:2},
- {q:"¿Cómo se llama la compañía de Michael Scott Paper Company?",a:["Scott Paper Co.","Michael Scott Paper Company","Dunder Scott","Scranton Paper"],c:1},
- {q:"¿Qué personaje suele decir 'Bears. Beets. Battlestar Galactica.'?",a:["Jim","Michael","Andy","Ryan"],c:0},
- {q:"¿Cuál es el nombre del gerente de recursos humanos?",a:["Toby Flenderson","David Wallace","Charles Miner","Gabe Lewis"],c:0},
- {q:"¿Qué personaje tiene una granja de remolachas?",a:["Mose","Dwight","Creed","Oscar"],c:1},
- {q:"¿Cómo se llama el programa de radio/podcast de Ryan?",a:["The Ryan Show","WUPHF.com","DunderCast","Scranton Live"],c:1},
- {q:"¿Qué canción canta Michael en su despedida de la oficina?",a:["Goodbye Stranger","Tiny Dancer","American Pie","Closing Time"],c:0}
-];
+const questionSets = {
+  facil: [
+ {q:"¿En qué ciudad está la sucursal principal de la serie?",a:["Scranton", "Albany", "Buffalo", "Utica"],c:0},
+ {q:"¿Qué vende Dunder Mifflin?",a:["Papel", "Computadoras", "Muebles", "Café"],c:0},
+ {q:"¿Quién es el gerente regional al comienzo?",a:["Michael Scott", "Jim Halpert", "Dwight Schrute", "Andy Bernard"],c:0},
+ {q:"¿Cómo se apellida Pam?",a:["Beesly", "Martin", "Kapoor", "Flenderson"],c:0},
+ {q:"¿Qué animal cría Dwight en su granja?",a:["Remolachas", "Manzanas", "Llamas", "Caballos"],c:0},
+ {q:"¿Quién es el mejor amigo de Jim en la oficina?",a:["Pam", "Ryan", "Toby", "Creed"],c:0},
+ {q:"¿Qué instrumento toca Andy?",a:["Banjo", "Batería", "Saxofón", "Piano"],c:0},
+ {q:"¿Cómo se llama el gato de Angela?",a:["Sprinkles", "Bandit", "Garfield", "Mittens"],c:0},
+ {q:"¿Qué comida derrama Kevin en el piso?",a:["Chili", "Sopa", "Pizza", "Puré"],c:0},
+ {q:"¿Qué apodo recibe Jim en Stamford?",a:["Big Tuna", "Little Bear", "D-Money", "Ace"],c:0},
+ {q:"¿Quién trabaja en Recursos Humanos?",a:["Toby", "Stanley", "Meredith", "Phyllis"],c:0},
+ {q:"¿Qué frase dice Dwight sobre osos y remolachas?",a:["Bears. Beets. Battlestar Galactica.", "Bears love paper.", "Beets are life.", "Fact: bears eat beets."],c:0},
+ {q:"¿Cómo se llama la esposa de Michael?",a:["Holly", "Jan", "Carol", "Donna"],c:0},
+ {q:"¿Qué empresa compra Dunder Mifflin?",a:["Sabre", "Staples", "Nashua", "WUPHF"],c:0},
+ {q:"¿Dónde se casan Jim y Pam?",a:["Niagara Falls", "Scranton Mall", "New York", "Philadelphia"],c:0},
+ {q:"¿Qué personaje es conocido por sus bromas a Dwight?",a:["Jim", "Oscar", "Kevin", "Stanley"],c:0},
+ {q:"¿Cuál es el apellido de Angela?",a:["Martin", "Beesly", "Kapoor", "Palmer"],c:0},
+ {q:"¿Qué deporte organiza Michael en los Juegos de oficina?",a:["Vóleibol", "Tenis", "Fútbol", "Básquetbol"],c:0},
+ {q:"¿Qué personaje suele dormir en reuniones?",a:["Stanley", "Ryan", "Oscar", "Toby"],c:0},
+ {q:"¿Cómo se llama el edificio donde trabajan?",a:["Oficinas de Dunder Mifflin", "Scranton Plaza", "Penn Paper", "Steamtown"],c:0}
+],
+  medio: [
+ {q:"¿Cuál es el segundo nombre de Michael?",a:["Gary", "Garry", "George", "Gareth"],c:1},
+ {q:"¿Cuál es el alter ego navideño de Dwight?",a:["Belsnickel", "Recyclops", "Date Mike", "Prison Mike"],c:1},
+ {q:"¿Cómo se llama la empresa de papel que funda Michael?",a:["Michael Scott Paper Company", "Scott & Sons", "Scranton Paper", "Dunder Scott"],c:0},
+ {q:"¿Qué personaje crea el sitio WUPHF.com?",a:["Ryan", "Jim", "Andy", "Creed"],c:0},
+ {q:"¿Cómo se llama el documentalista que se involucra con Pam?",a:["Brian", "Clark", "Danny", "Roy"],c:0},
+ {q:"¿Qué nombre usa Michael en su alter ego carcelario?",a:["Prison Mike", "Date Mike", "Agent Michael", "Mike the Boss"],c:0},
+ {q:"¿Cuál es el nombre del programa de mejora de la calidad de Dwight?",a:["Hay Place", "Schrute Farms", "Dwight's World", "Beet Academy"],c:0},
+ {q:"¿Quién es el gerente de la sucursal de Stamford antes de la fusión?",a:["Josh Porter", "Charles Miner", "David Wallace", "Todd Packer"],c:0},
+ {q:"¿Qué personaje es dueño de una tienda de karate?",a:["Andy", "Dwight", "Michael", "Darryl"],c:0},
+ {q:"¿Cómo se llama el novio de Pam antes de Jim?",a:["Roy", "Danny", "Mark", "Pete"],c:0},
+ {q:"¿Qué apodo le pone Michael a Ryan?",a:["The Temp", "The Intern", "Wonderboy", "Fire Guy"],c:0},
+ {q:"¿Quién gana el Dundie por ser el más blanco de zapatillas?",a:["Pam", "Angela", "Kelly", "Phyllis"],c:0},
+ {q:"¿Qué personaje se muda a Costa Rica tras un accidente?",a:["Andy", "Michael", "Dwight", "Oscar"],c:0},
+ {q:"¿Cómo se llama el perro de Dwight?",a:["Sprinkles", "Lumpy", "Bandit", "Princess Lady"],c:1},
+ {q:"¿Qué personaje tiene una relación con Jan?",a:["Michael", "Jim", "Toby", "Kevin"],c:0},
+ {q:"¿Quién es el director financiero de Dunder Mifflin?",a:["David Wallace", "Robert California", "Charles Miner", "Ed Truck"],c:0},
+ {q:"¿Qué personaje tiene una relación con Gabe?",a:["Erin", "Kelly", "Angela", "Pam"],c:0},
+ {q:"¿Cuál es el nombre real de la empresa de Michael en la temporada 5?",a:["Michael Scott Paper Company", "Scott Paper Unlimited", "MS Paper", "Scranton Paper Works"],c:0},
+ {q:"¿Qué personaje fue conocido como el Nard Dog?",a:["Andy", "Jim", "Ryan", "Darryl"],c:0},
+ {q:"¿Qué juego inventa Jim para entretenerse en la oficina?",a:["Desk golf", "Paper football", "Stapler toss", "Chair racing"],c:1}
+],
+  dificil: [
+ {q:"¿Qué número de habitación ocupa Michael en el hotel durante la convención?",a:["Room  s  2", "No se especifica", "Room 12", "Room 308"],c:1},
+ {q:"¿Cuál es el nombre del personaje interpretado por Idris Elba?",a:["Charles Miner", "David Wallace", "Robert California", "Danny Cordray"],c:0},
+ {q:"¿Qué nombre adopta Robert California al hablar con Jo Bennett?",a:["The Lizard King", "The Cobra", "The Serpent", "The King"],c:0},
+ {q:"¿Cómo se llama el episodio donde Michael conoce a Holly?",a:["Goodbye, Toby", "The Job", "Fun Run", "Weight Loss"],c:0},
+ {q:"¿Qué canción interpreta Andy en su audición para Sweeney Todd?",a:["I Try", "Closing Time", "American Pie", "Tiny Dancer"],c:0},
+ {q:"¿Qué personaje aparece como primo de Mose?",a:["Dwight", "No hay parentesco confirmado", "Todd Packer", "Rolf"],c:1},
+ {q:"¿Cuál es el nombre del fundador de Dunder Mifflin mencionado en la serie?",a:["Robert Dunder", "Morris Mifflin", "Ed Truck", "No se revela claramente"],c:3},
+ {q:"¿Qué nombre tiene el barco en el que Jim y Pam se casan simbólicamente?",a:["Maid of the Mist", "Niagara Queen", "Scranton Belle", "The Dundie"],c:0},
+ {q:"¿Qué personaje interpreta a Date Mike?",a:["Michael Scott", "Jim Halpert", "Ryan Howard", "Andy Bernard"],c:0},
+ {q:"¿Cuál es el nombre de la banda de Andy en Cornell?",a:["Here Comes Treble", "The Nard Dogs", "Scrantonicity", "The Office Boys"],c:0},
+ {q:"¿Qué personaje se hace pasar por un empleado llamado Lloyd Gross?",a:["Jim y Dwight", "Michael y Ryan", "Andy y Kevin", "Oscar y Creed"],c:0},
+ {q:"¿Qué nombre tiene la empresa que compra Sabre?",a:["No se menciona una compradora posterior", "Athlead", "Nashua", "Staples"],c:0},
+ {q:"¿Quién dirige el episodio webisodio The Accountants?",a:["Randall Einhorn", "Ken Kwapis", "Paul Feig", "Greg Daniels"],c:0},
+ {q:"¿Cuál es el nombre de la empresa de impresión de formularios de Bob Vance?",a:["Vance Refrigeration", "Vance Paper Co.", "Vance Supply", "Vance Industries"],c:0},
+ {q:"¿Qué personaje fue campeón regional de lucha libre en la secundaria?",a:["Dwight", "Michael", "Stanley", "Creed"],c:0},
+ {q:"¿Qué personaje tiene el alias de agente especial Michael Scarn?",a:["Michael", "Dwight", "Jim", "Andy"],c:0},
+ {q:"¿Cómo se llama la película de acción escrita por Michael?",a:["Threat Level Midnight", "Agent Scarn", "The Paper Chase", "Midnight in Scranton"],c:0},
+ {q:"¿Qué actriz interpreta a Karen Filippelli?",a:["Rashida Jones", "Ellie Kemper", "Amy Ryan", "Mindy Kaling"],c:0},
+ {q:"¿Cuál es el nombre del personaje interpretado por Will Ferrell?",a:["Deangelo Vickers", "Nellie Bertram", "Clark Green", "Pete Miller"],c:0},
+ {q:"¿Qué personaje termina como gerente regional al final de la serie?",a:["Dwight Schrute", "Jim Halpert", "Darryl Philbin", "Andy Bernard"],c:0}
+]
+};
+questionSets.facil.push(
+ {q:"¿Cómo se llama el jefe de Michael en la oficina corporativa?",a:["David Wallace","Charles Miner","Robert California","Josh Porter"],c:0},
+ {q:"¿Quién es la recepcionista al comienzo de la serie?",a:["Pam","Erin","Kelly","Angela"],c:0},
+ {q:"¿Qué personaje forma parte del departamento de contabilidad junto con Angela y Oscar?",a:["Oscar","Kevin","Creed","Stanley"],c:1},
+ {q:"¿Cuál es el apellido de Kelly?",a:["Kapoor","Beesly","Martin","Palmer"],c:0},
+ {q:"¿Quién es el compañero de Dwight en las ventas durante un tiempo?",a:["Jim","Toby","Creed","Stanley"],c:0},
+ {q:"¿Qué personaje trabaja en el almacén y luego asciende?",a:["Darryl","Roy","Nate","Gabe"],c:0},
+ {q:"¿Qué personaje es famoso por su frase sobre ser el mejor jefe del mundo?",a:["Michael","Jim","Andy","Dwight"],c:0},
+ {q:"¿Cómo se llama la secretaria de Michael que luego trabaja en ventas?",a:["Pam","Erin","Phyllis","Meredith"],c:1},
+ {q:"¿Qué personaje suele hablar de su vida en prisión?",a:["Creed","Michael","Dwight","Kevin"],c:0},
+ {q:"¿Qué color tiene el famoso suéter de Michael que usa en el episodio de Navidad?",a:["Rojo","Azul","Verde","Amarillo"],c:0}
+);
+questionSets.medio.push(
+ {q:"¿Qué personaje funda Athlead junto con otros?",a:["Jim","Dwight","Andy","Ryan"],c:0},
+ {q:"¿Cómo se llama la esposa de Bob Vance?",a:["Phyllis","Angela","Jan","Holly"],c:0},
+ {q:"¿Qué personaje reemplaza a Pam en recepción durante su ausencia?",a:["Erin","Kelly","Nellie","Karen"],c:0},
+ {q:"¿Quién es el gerente que reemplaza a Michael antes de que vuelva?",a:["Charles Miner","Josh Porter","Deangelo Vickers","Andy Bernard"],c:0},
+ {q:"¿Qué personaje tiene un hermano llamado Jeb?",a:["Dwight","Jim","Michael","Kevin"],c:0},
+ {q:"¿Qué nombre usa Dwight para su simulacro de incendio?",a:["Fire Drill","Safety First","Disaster Day","Code Schrute"],c:0},
+ {q:"¿Cuál es el nombre de la hija de Jim y Pam?",a:["Cecelia","Phillip","Astrid","Sasha"],c:0},
+ {q:"¿Qué personaje se convierte en gerente de la sucursal de Scranton por un período?",a:["Andy","Oscar","Darryl","Ryan"],c:0},
+ {q:"¿Qué personaje se hace llamar el mejor vendedor de la sucursal?",a:["Dwight","Stanley","Kevin","Toby"],c:0},
+ {q:"¿Qué personaje tiene una relación sentimental con Holly antes de Michael?",a:["A.J.","Roy","Danny","Gabe"],c:0}
+);
+questionSets.dificil.push(
+ {q:"¿Cómo se llama el episodio en que Dwight hace una simulación de incendio?",a:["Stress Relief","Safety Training","The Injury","Survivor Man"],c:0},
+ {q:"¿Qué actriz interpreta a Erin Hannon?",a:["Ellie Kemper","Amy Ryan","Mindy Kaling","Rashida Jones"],c:0},
+ {q:"¿Qué personaje gana el concurso de chili de la oficina?",a:["Kevin","Stanley","Oscar","Creed"],c:0},
+ {q:"¿Cómo se llama la hija de Jan?",a:["Astrid","Cecelia","Phillip","Sasha"],c:0},
+ {q:"¿Qué personaje compra el condominio de Michael?",a:["Oscar","Jim y Pam","Dwight","Andy"],c:2},
+ {q:"¿Qué personaje aparece como el hermano de Pam?",a:["Tom","Roy","Pete","Clark"],c:0},
+ {q:"¿Cuál es el nombre del personaje interpretado por Kathy Bates?",a:["Jo Bennett","Nellie Bertram","Jan Levinson","Holly Flax"],c:0},
+ {q:"¿Qué personaje tiene una relación con Isabel, la dama de honor de Pam?",a:["Dwight","Jim","Andy","Ryan"],c:0},
+ {q:"¿Qué nombre tiene el episodio final de la serie?",a:["Finale","Goodbye, Michael","The Last Day","Office Forever"],c:0},
+ {q:"¿Qué personaje es interpretado por Zach Woods?",a:["Gabe Lewis","Pete Miller","Clark Green","Nate Nickerson"],c:0}
+);
+let questions = questionSets.medio;
+let questionOrder = [];
+let difficulty = "medio";
+function currentQuestion(i){return questions[questionOrder[i] ?? i]}
+function shuffledIndexes(n){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;} 
 const $=id=>document.getElementById(id);
 let room=null, player=null, isHost=false, hostToken=null, channel=null, timer=null, seconds=20, answered=false, seenAnswers=new Set();
 
@@ -42,7 +129,8 @@ $("createBtn").onclick=async()=>{
  const nickname=(prompt("¿Con qué nombre querés aparecer en el ranking?","Anfitrión")||"").trim();
  if(!nickname){showNotice("Ingresá un nombre para crear la partida.");return}
  const c=code();hostToken=crypto.randomUUID();localStorage.setItem("office_host_"+c,hostToken);
- const {error}=await db.from("rooms").insert({code:c,host_token:hostToken,status:"lobby",question_index:0});
+ difficulty=$("difficultySelect").value;questions=questionSets[difficulty];questionOrder=shuffledIndexes(questions.length).slice(0,20);
+ const {error}=await db.from("rooms").insert({code:c,host_token:hostToken,status:"lobby",question_index:0,difficulty,question_order:questionOrder});
  if(error){showNotice("No se pudo crear la sala: "+error.message);return}
  const {data:p,error:pe}=await db.from("players").insert({room_code:c,nickname,score:0,last_answer:null,last_question:null}).select().single();
  if(pe){await db.from("rooms").delete().eq("code",c);showNotice("Se creó la sala, pero no se pudo registrar al anfitrión: "+pe.message);return}
@@ -57,7 +145,7 @@ $("joinBtn").onclick=async()=>{
  if(r.status!=="lobby"){showNotice("La partida ya comenzó.");return}
  const {data:p,error:pe}=await db.from("players").insert({room_code:c,nickname:name,score:0}).select().single();
  if(pe){showNotice("No se pudo ingresar: "+pe.message);return}
- room=c;player=p;isHost=false;await enterLobby();
+ room=c;player=p;isHost=false;difficulty=r.difficulty||"medio";questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i);await enterLobby();
 };
 async function enterLobby(){
  hideNotice();showOnly("lobby");
@@ -79,40 +167,43 @@ async function refreshLobby(){
  if(isHost)$("startBtn").onclick=startGame;
 }
 async function startGame(){await db.from("rooms").update({status:"playing",question_index:0,question_started_at:new Date().toISOString()}).eq("code",room).eq("host_token",hostToken)}
-async function onRoomChange(r){if(r.status==="playing"){if(isHost)renderHostQuestion(r.question_index);else renderPlayerQuestion(r.question_index)}if(r.status==="finished")showResults()}
+async function onRoomChange(r){if(r.difficulty){difficulty=r.difficulty;questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i)}if(r.status==="playing"){if(isHost)renderHostQuestion(r.question_index);else renderPlayerQuestion(r.question_index)}if(r.status==="finished")showResults()}
 function renderPlayerQuestion(i){
  showOnly("game");answered=false;seconds=20;
- const q=questions[i];if(!q){showResults();return}
- $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta antes de que termine el tiempo.</div>`;
+ const q=currentQuestion(i);if(!q){showResults();return}
+ $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta antes de que termine el tiempo.</div><div id="liveScores" class="liveScores"></div>`;
  document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>submitAnswer(i,+b.dataset.n));
- runTimer(()=>{document.querySelectorAll(".answer").forEach(b=>b.disabled=true);$("answerStatus").textContent="¡Se terminó el tiempo! Esperá la siguiente pregunta."});
+ refreshLiveScores();
+ db.channel("scores-"+room+"-"+i).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"room_code=eq."+room},refreshLiveScores).subscribe();
+ db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>runTimer(()=>{document.querySelectorAll(".answer").forEach(b=>b.disabled=true);$("answerStatus").textContent="¡Se terminó el tiempo! Esperá la siguiente pregunta."},data?.question_started_at));
 }
 async function submitAnswer(i,n){
  if(answered)return;answered=true;clearInterval(timer);
- const {error}=await db.from("players").update({last_answer:n,last_question:i}).eq("id",player.id);
+ const q=currentQuestion(i);const points=n===q.c?Math.max(500,1000):0;const {data:current}=await db.from("players").select("score").eq("id",player.id).single();const {error}=await db.from("players").update({last_answer:n,last_question:i,score:(current?.score||0)+points}).eq("id",player.id);
  document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(+b.dataset.n===n)b.classList.add("selected")});
- $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":"¡Respuesta enviada! Esperá al resto.";
+ $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":(points?"¡Correcto! +"+points+" puntos. ":"Incorrecto: +0 puntos. ")+"Esperá al resto.";
 }
 function renderHostQuestion(i){
  showOnly("game");clearInterval(timer);seconds=20;answered=false;seenAnswers=new Set();
- const q=questions[i];
- $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20 · ANFITRIÓN</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta. Respuestas recibidas: 0</div><div class="row" style="margin-top:18px"><span class="muted">También podés jugar como participante.</span><button class="primary" id="nextBtn">${i===19?"VER RESULTADOS":"SIGUIENTE PREGUNTA"}</button></div>`;
+ const q=currentQuestion(i);
+ $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20 · ANFITRIÓN</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta. Respuestas recibidas: 0</div><div id="liveScores" class="liveScores"></div><div class="row" style="margin-top:18px"><span class="muted">También podés jugar como participante.</span><button class="primary" id="nextBtn">${i===19?"VER RESULTADOS":"SIGUIENTE PREGUNTA"}</button></div>`;
  document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>submitAnswer(i,+b.dataset.n));
  $("nextBtn").onclick=()=>advance(i);
- runTimer(async()=>{await scoreAnswers(i);$("answerStatus").textContent="Tiempo terminado. Puntajes actualizados.";document.querySelectorAll(".answer").forEach(b=>b.disabled=true);});
- monitorAnswers(i);
+ db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>runTimer(async()=>{$("answerStatus").textContent="Tiempo terminado. Puntajes actualizados.";document.querySelectorAll(".answer").forEach(b=>b.disabled=true);},data?.question_started_at));
+ monitorAnswers(i);refreshLiveScores();
+ db.channel("scores-host-"+room+"-"+i).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"room_code=eq."+room},refreshLiveScores).subscribe();
 }
-function runTimer(done){let left=20;$("timer").textContent=left;timer=setInterval(async()=>{left--;$("timer").textContent=left;if(left<=0){clearInterval(timer);await done()}},1000)}
+function runTimer(done, startedAt){clearInterval(timer);const start=startedAt?new Date(startedAt).getTime():Date.now();let expired=false;const tick=async()=>{const left=Math.max(0,20-Math.floor((Date.now()-start)/1000));const el=$("timer");if(el)el.textContent=left;if(left<=0&&!expired){expired=true;clearInterval(timer);await done()}};tick();timer=setInterval(tick,200)}
+
+async function refreshLiveScores(){const el=$("liveScores");if(!el)return;const ps=await getPlayers();ps.sort((a,b)=>b.score-a.score);el.innerHTML='<div class="scoreTitle">PUNTAJES EN VIVO</div>'+ps.map(p=>'<div class="scoreLine"><span>'+esc(p.nickname)+'</span><b>'+p.score+' pts</b></div>').join("")}
 function monitorAnswers(i){
  const sub=db.channel("answers-"+room+"-"+i).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"room_code=eq."+room},async payload=>{
   const p=payload.new;if(p.last_question===i&&!seenAnswers.has(p.id)){seenAnswers.add(p.id);$("answerStatus").textContent="Respuestas recibidas: "+seenAnswers.size}
  }).subscribe();
  setTimeout(()=>db.removeChannel(sub),25000);
 }
-async function scoreAnswers(i){
- const ps=await getPlayers(),correct=questions[i].c;
- for(const p of ps){if(p.last_question===i&&p.last_answer!==null){const pts=p.last_answer===correct?Math.max(500,1000):0;await db.from("players").update({score:p.score+pts,last_question:-1,last_answer:null}).eq("id",p.id)}}
-}
+async function scoreAnswers(i){ /* Los puntos se acreditan al responder, para mostrarlos en vivo. */ }
+
 async function advance(i){
  clearInterval(timer);await scoreAnswers(i);
  if(i===19){await db.from("rooms").update({status:"finished"}).eq("code",room).eq("host_token",hostToken)}

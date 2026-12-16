@@ -6,6 +6,8 @@ create table if not exists public.rooms (
   status text not null default 'lobby' check (status in ('lobby','playing','finished')),
   question_index integer not null default 0,
   question_started_at timestamptz,
+  difficulty text not null default 'medio' check (difficulty in ('facil','medio','dificil')),
+  question_order integer[] not null default array[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19],
   created_at timestamptz not null default now()
 );
 create table if not exists public.players (
@@ -40,3 +42,7 @@ do $$ begin
 exception when duplicate_object then null;
 when others then null;
 end $$;
+
+-- Migración segura para proyectos ya creados: agregar dificultad y orden aleatorio.
+alter table public.rooms add column if not exists difficulty text not null default 'medio';
+alter table public.rooms add column if not exists question_order integer[] not null default array[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19];

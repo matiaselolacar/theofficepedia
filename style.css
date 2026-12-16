@@ -27,3 +27,5 @@ input{padding:14px;border:1px solid #c9c0b2;background:#fffdf7;font:700 13px 'DM
 .notice{max-width:760px;margin:12px auto;padding:13px;background:#fff0cf;border-left:4px solid var(--yellow);font-size:13px}
 footer{text-align:center;font-size:10px;color:#938b7e;padding:25px 0}
 @media(max-width:560px){.wrap{padding:14px}.hero{margin:30px auto;padding:32px 16px}.panel{padding:18px}.answers{grid-template-columns:1fr}.answer{min-height:62px}.roomcode{font-size:34px}}
+
+.difficultyLabel{display:block;margin:18px 0 7px;font-size:12px;font-weight:800;letter-spacing:1.5px}.difficultySelect{display:block;width:min(100%,320px);margin:0 auto 14px;padding:13px;border:1px solid #d8d0c3;border-radius:8px;background:#fff;font:600 16px 'DM Sans',sans-serif;color:var(--ink)}.liveScores{margin-top:16px;padding:14px;background:#f8f5ee;border:1px solid #e6dfd2;border-radius:8px}.scoreTitle{font-size:11px;font-weight:800;letter-spacing:1.4px;margin-bottom:8px}.scoreLine{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e6dfd2}.scoreLine:last-child{border:0}

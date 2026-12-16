@@ -22,13 +22,16 @@ Podés abrir `index.html` directamente para ver la pantalla, pero para usar Supa
 4. Como es una web estática, Vercel la publica automáticamente.
 5. Compartí la URL de Vercel. Para invitar a una sala, el juego genera un enlace con `?room=CODIGO`.
 
-## Qué incluye esta primera entrega
-- Pantalla inicial y diseño adaptable a celular.
-- Crear sala y generar código.
-- Ingresar como jugador con alias.
-- Sala de espera y lista de participantes en tiempo real.
-- 20 preguntas con cuatro opciones.
-- Temporizador, envío de respuestas y tabla de posiciones básica.
+## Actualización de esta versión
+Antes de publicar estos archivos, ejecutá nuevamente el archivo completo `schema.sql` en Supabase > SQL Editor. Es seguro para las tablas ya creadas: agrega las columnas `difficulty` y `question_order` sin borrar las salas ni los jugadores existentes.
+
+Esta versión incluye:
+- 30 preguntas disponibles por dificultad (Fácil, Medio y Difícil); se eligen 20 al azar para cada nueva partida.
+- El orden y la selección de preguntas quedan guardados en la sala para que todos vean exactamente las mismas.
+- Puntajes acreditados al responder y tabla de posiciones en vivo.
+- Cuenta regresiva basada en la hora de inicio de la pregunta guardada en Supabase, para evitar que cada navegador arranque desde su propio contador.
+
+Las salas creadas con versiones anteriores no tienen el nuevo orden aleatorio; para probar esta versión, creá una sala nueva.
 
 ## Importante: estado de prototipo
-Esta es una primera base funcional para conectar y probar el flujo. Antes de abrirla al público hay que reforzar la seguridad del backend: actualmente las políticas SQL son permisivas y la puntuación se calcula desde el cliente anfitrión. También falta sincronizar el cronómetro y el avance de preguntas con una autoridad de servidor, validar duplicados y probar concurrencia. No uses datos personales ni contraseñas en esta versión.
+La aplicación sigue siendo un prototipo: las políticas SQL son permisivas y el puntaje se calcula desde el navegador. Antes de abrirla al público a gran escala conviene trasladar la validación y puntuación al servidor y reforzar RLS. No uses datos personales ni contraseñas en esta versión.
