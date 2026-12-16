@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Office Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand">DUNDER MIFFLIN <span>SCRANTON, PA</span></div><div class="pill">THE OFFICE QUIZ</div></header>
+  <main id="app">
+    <section class="hero">
+      <div class="eyebrow">LA TRIVIA DEFINITIVA</div>
+      <h1>THE OFFICE<br><em>QUIZ</em></h1>
+      <p>¿Sos un asistente regional del gerente… o el mejor fan de Scranton?</p>
+      <div class="actions">
+        <button id="createBtn" class="primary">CREAR PARTIDA</button>
+        <button id="joinToggle" class="secondary">UNIRME A UNA PARTIDA</button>
+      </div>
+      <div id="joinBox" class="joinbox hidden">
+        <input id="roomInput" maxlength="6" placeholder="CÓDIGO DE SALA" autocomplete="off">
+        <input id="nameInput" maxlength="18" placeholder="TU NOMBRE" autocomplete="off">
+        <button id="joinBtn" class="primary">ENTRAR</button>
+      </div>
+      <div class="small">20 preguntas · 20 segundos · competencia amistosa</div>
+    </section>
+    <section id="lobby" class="panel hidden"></section>
+    <section id="game" class="panel hidden"></section>
+    <section id="notice" class="notice hidden"></section>
+    <footer>Una trivia de fans, no oficial. The Office pertenece a sus respectivos titulares.</footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body></html>
