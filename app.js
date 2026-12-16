@@ -39,10 +39,14 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 $("joinToggle").onclick=()=>$("joinBox").classList.toggle("hidden");
 $("createBtn").onclick=async()=>{
  if(!db){showNotice("Antes de crear partidas, configurá las credenciales de Supabase en app.js y ejecutá schema.sql. Mirá README.md.");return}
+ const nickname=(prompt("¿Con qué nombre querés aparecer en el ranking?","Anfitrión")||"").trim();
+ if(!nickname){showNotice("Ingresá un nombre para crear la partida.");return}
  const c=code();hostToken=crypto.randomUUID();localStorage.setItem("office_host_"+c,hostToken);
  const {error}=await db.from("rooms").insert({code:c,host_token:hostToken,status:"lobby",question_index:0});
  if(error){showNotice("No se pudo crear la sala: "+error.message);return}
- room=c;isHost=true;await enterLobby();
+ const {data:p,error:pe}=await db.from("players").insert({room_code:c,nickname,score:0,last_answer:null,last_question:null}).select().single();
+ if(pe){await db.from("rooms").delete().eq("code",c);showNotice("Se creó la sala, pero no se pudo registrar al anfitrión: "+pe.message);return}
+ room=c;player=p;isHost=true;await enterLobby();
 };
 $("joinBtn").onclick=async()=>{
  if(!db){showNotice("Primero hay que configurar Supabase. Consultá README.md.");return}
@@ -90,11 +94,12 @@ async function submitAnswer(i,n){
  $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":"¡Respuesta enviada! Esperá al resto.";
 }
 function renderHostQuestion(i){
- showOnly("game");clearInterval(timer);seconds=20;seenAnswers=new Set();
+ showOnly("game");clearInterval(timer);seconds=20;answered=false;seenAnswers=new Set();
  const q=questions[i];
- $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20 · VISTA DEL ANFITRIÓN</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<div class="answer a${n}"><b>${"ABCD"[n]}</b>${esc(a)}</div>`).join("")}</div><div class="status" id="answerStatus">Respuestas recibidas: 0</div><div class="row" style="margin-top:18px"><span class="muted">Al finalizar el tiempo, avanzá a la siguiente.</span><button class="primary" id="nextBtn">${i===19?"VER RESULTADOS":"SIGUIENTE PREGUNTA"}</button></div>`;
+ $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20 · ANFITRIÓN</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta. Respuestas recibidas: 0</div><div class="row" style="margin-top:18px"><span class="muted">También podés jugar como participante.</span><button class="primary" id="nextBtn">${i===19?"VER RESULTADOS":"SIGUIENTE PREGUNTA"}</button></div>`;
+ document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>submitAnswer(i,+b.dataset.n));
  $("nextBtn").onclick=()=>advance(i);
- runTimer(async()=>{await scoreAnswers(i);$("answerStatus").textContent="Tiempo terminado. Puntajes actualizados.";});
+ runTimer(async()=>{await scoreAnswers(i);$("answerStatus").textContent="Tiempo terminado. Puntajes actualizados.";document.querySelectorAll(".answer").forEach(b=>b.disabled=true);});
  monitorAnswers(i);
 }
 function runTimer(done){let left=20;$("timer").textContent=left;timer=setInterval(async()=>{left--;$("timer").textContent=left;if(left<=0){clearInterval(timer);await done()}},1000)}
