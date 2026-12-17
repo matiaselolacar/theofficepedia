@@ -35,3 +35,16 @@ Las salas creadas con versiones anteriores no tienen el nuevo orden aleatorio; p
 
 ## Importante: estado de prototipo
 La aplicación sigue siendo un prototipo: las políticas SQL son permisivas y el puntaje se calcula desde el navegador. Antes de abrirla al público a gran escala conviene trasladar la validación y puntuación al servidor y reforzar RLS. No uses datos personales ni contraseñas en esta versión.
+
+
+## Actualización: feedback y ranking acumulado
+
+Para habilitar el ranking global, ejecutá nuevamente el archivo `schema.sql` completo en Supabase > SQL Editor. Es una migración compatible con las tablas existentes: crea `leaderboard`, `game_results` y la función `record_game_result`.
+
+- Al responder, se marca la opción correcta y se informa si la respuesta elegida fue correcta o incorrecta.
+- Respuesta correcta dentro de los primeros 10 segundos: 5 puntos. Después de los primeros 10 segundos: 3 puntos. Respuesta incorrecta: 0 puntos.
+- El botón **RANKING** muestra los 10 jugadores con más puntos acumulados.
+- El puntaje de cada partida se suma una sola vez por jugador, incluso si se vuelve a cargar la pantalla de resultados.
+- La identidad del ranking se conserva mediante un identificador guardado en el navegador. Si se cambia de navegador o se borra el almacenamiento local, se genera una identidad nueva.
+
+Reemplazá los archivos del repositorio por los de esta versión y esperá el nuevo despliegue de Vercel. No compartas nunca claves `service_role`.

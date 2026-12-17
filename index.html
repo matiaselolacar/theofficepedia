@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Office Quiz</title>
+<title>The OfficePedia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -10,11 +10,11 @@
 </head>
 <body>
 <div class="wrap">
-  <header><div class="brand">DUNDER MIFFLIN <span>SCRANTON, PA</span></div><div class="pill">THE OFFICE QUIZ</div></header>
+  <header><div class="brand">DUNDER MIFFLIN <span>SCRANTON, PA</span></div><div class="headerActions"><button id="rankingNav" class="rankingNav">RANKING</button><div class="pill">THE OFFICEPEDIA</div></div></header>
   <main id="app">
     <section class="hero">
-      <div class="eyebrow">LA TRIVIA DEFINITIVA</div>
-      <h1>THE OFFICE<br><em>QUIZ</em></h1>
+      <div class="heroBanner"><img src="assets/officepedia-comic.png" alt="Los personajes de The Office ilustrados como un cómic"><div class="heroBannerShade"></div><h1>THE <em>OFFICEPEDIA</em></h1></div>
+      <div class="eyebrow">LA ENCICLOPEDIA TRIVIA DE SCRANTON</div>
       <p>¿Sos un asistente regional del gerente… o el mejor fan de Scranton?</p>
       <div class="actions">
         <label class="difficultyLabel" for="difficultySelect">DIFICULTAD</label><select id="difficultySelect" class="difficultySelect"><option value="facil">Fácil</option><option value="medio" selected>Medio</option><option value="dificil">Difícil</option></select><button id="createBtn" class="primary">CREAR PARTIDA</button>
@@ -29,6 +29,7 @@
     </section>
     <section id="lobby" class="panel hidden"></section>
     <section id="game" class="panel hidden"></section>
+    <section id="ranking" class="panel hidden"></section>
     <section id="notice" class="notice hidden"></section>
     <footer>Una trivia de fans, no oficial. The Office pertenece a sus respectivos titulares.</footer>
   </main>

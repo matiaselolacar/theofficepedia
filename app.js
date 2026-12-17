@@ -115,15 +115,20 @@ function currentQuestion(i){return questions[questionOrder[i] ?? i]}
 function shuffledIndexes(n){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;} 
 const $=id=>document.getElementById(id);
 let room=null, player=null, isHost=false, hostToken=null, channel=null, timer=null, seconds=20, answered=false, seenAnswers=new Set();
+let questionStartedAt=null;
+const PLAYER_KEY_STORAGE="officepedia_player_key";
+let playerKey=localStorage.getItem(PLAYER_KEY_STORAGE);
+if(!playerKey){playerKey=crypto.randomUUID?crypto.randomUUID():"p-"+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem(PLAYER_KEY_STORAGE,playerKey);}
 
 function showNotice(msg){$("notice").textContent=msg;$("notice").classList.remove("hidden")}
 function hideNotice(){$("notice").classList.add("hidden")}
 function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
-function showOnly(id){["lobby","game"].forEach(x=>$(x).classList.toggle("hidden",x!==id));$("app").querySelector(".hero").classList.add("hidden")}
-function resetHome(){clearInterval(timer);if(channel)db?.removeChannel(channel);room=null;player=null;isHost=false;$("app").querySelector(".hero").classList.remove("hidden");$("lobby").classList.add("hidden");$("game").classList.add("hidden")}
+function showOnly(id){["lobby","game","ranking"].forEach(x=>$(x).classList.toggle("hidden",x!==id));$("app").querySelector(".hero").classList.toggle("hidden",id!=="home")}
+function resetHome(){clearInterval(timer);if(channel)db?.removeChannel(channel);room=null;player=null;isHost=false;showOnly("home")}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 $("joinToggle").onclick=()=>$("joinBox").classList.toggle("hidden");
+$("rankingNav").onclick=renderRanking;
 $("createBtn").onclick=async()=>{
  if(!db){showNotice("Antes de crear partidas, configurá las credenciales de Supabase en app.js y ejecutá schema.sql. Mirá README.md.");return}
  const nickname=(prompt("¿Con qué nombre querés aparecer en el ranking?","Anfitrión")||"").trim();
@@ -166,8 +171,8 @@ async function refreshLobby(){
  $("copyLink").onclick=async()=>{const u=new URL(location.href);u.searchParams.set("room",room);await navigator.clipboard.writeText(u.toString());showNotice("¡Enlace copiado! Compartilo por WhatsApp.")};
  if(isHost)$("startBtn").onclick=startGame;
 }
-async function startGame(){await db.from("rooms").update({status:"playing",question_index:0,question_started_at:new Date().toISOString()}).eq("code",room).eq("host_token",hostToken)}
-async function onRoomChange(r){if(r.difficulty){difficulty=r.difficulty;questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i)}if(r.status==="playing"){if(isHost)renderHostQuestion(r.question_index);else renderPlayerQuestion(r.question_index)}if(r.status==="finished")showResults()}
+async function startGame(){const started=new Date().toISOString();questionStartedAt=started;await db.from("rooms").update({status:"playing",question_index:0,question_started_at:started}).eq("code",room).eq("host_token",hostToken)}
+async function onRoomChange(r){if(r.difficulty){difficulty=r.difficulty;questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i)}if(r.question_started_at)questionStartedAt=r.question_started_at;if(r.status==="playing"){if(isHost)renderHostQuestion(r.question_index);else renderPlayerQuestion(r.question_index)}if(r.status==="finished")showResults()}
 function renderPlayerQuestion(i){
  showOnly("game");answered=false;seconds=20;
  const q=currentQuestion(i);if(!q){showResults();return}
@@ -175,13 +180,19 @@ function renderPlayerQuestion(i){
  document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>submitAnswer(i,+b.dataset.n));
  refreshLiveScores();
  db.channel("scores-"+room+"-"+i).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"room_code=eq."+room},refreshLiveScores).subscribe();
- db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>runTimer(()=>{document.querySelectorAll(".answer").forEach(b=>b.disabled=true);$("answerStatus").textContent="¡Se terminó el tiempo! Esperá la siguiente pregunta."},data?.question_started_at));
+ db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>{questionStartedAt=data?.question_started_at||questionStartedAt;runTimer(()=>{document.querySelectorAll(".answer").forEach(b=>b.disabled=true);$("answerStatus").textContent="¡Se terminó el tiempo! Esperá la siguiente pregunta."},questionStartedAt)});
 }
 async function submitAnswer(i,n){
  if(answered)return;answered=true;clearInterval(timer);
- const q=currentQuestion(i);const points=n===q.c?Math.max(500,1000):0;const {data:current}=await db.from("players").select("score").eq("id",player.id).single();const {error}=await db.from("players").update({last_answer:n,last_question:i,score:(current?.score||0)+points}).eq("id",player.id);
- document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;if(+b.dataset.n===n)b.classList.add("selected")});
- $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":(points?"¡Correcto! +"+points+" puntos. ":"Incorrecto: +0 puntos. ")+"Esperá al resto.";
+ const q=currentQuestion(i);
+ if(!questionStartedAt){const {data}=await db.from("rooms").select("question_started_at").eq("code",room).single();questionStartedAt=data?.question_started_at||new Date().toISOString();}
+ const elapsed=Math.max(0,Date.now()-new Date(questionStartedAt).getTime());
+ const correct=n===q.c;const points=correct?(elapsed<10000?5:3):0;
+ const {data:current}=await db.from("players").select("score").eq("id",player.id).single();
+ const {error}=await db.from("players").update({last_answer:n,last_question:i,score:(current?.score||0)+points}).eq("id",player.id);
+ document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;const option=+b.dataset.n;if(option===q.c)b.classList.add("correct");if(option===n&&!correct)b.classList.add("wrong","selected")});
+ const correctText=q.a[q.c];
+ $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":(correct?`¡Correcto! +${points} puntos${points===5?" (antes de 10 segundos)":""}.`:`Incorrecto. La respuesta correcta era: ${correctText}.`)+" Esperá al resto.";
 }
 function renderHostQuestion(i){
  showOnly("game");clearInterval(timer);seconds=20;answered=false;seenAnswers=new Set();
@@ -189,7 +200,7 @@ function renderHostQuestion(i){
  $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20 · ANFITRIÓN</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta. Respuestas recibidas: 0</div><div id="liveScores" class="liveScores"></div><div class="row" style="margin-top:18px"><span class="muted">También podés jugar como participante.</span><button class="primary" id="nextBtn">${i===19?"VER RESULTADOS":"SIGUIENTE PREGUNTA"}</button></div>`;
  document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>submitAnswer(i,+b.dataset.n));
  $("nextBtn").onclick=()=>advance(i);
- db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>runTimer(async()=>{$("answerStatus").textContent="Tiempo terminado. Puntajes actualizados.";document.querySelectorAll(".answer").forEach(b=>b.disabled=true);},data?.question_started_at));
+ db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>{questionStartedAt=data?.question_started_at||questionStartedAt;runTimer(async()=>{$("answerStatus").textContent="Tiempo terminado. Puntajes actualizados.";document.querySelectorAll(".answer").forEach(b=>b.disabled=true);},questionStartedAt)});
  monitorAnswers(i);refreshLiveScores();
  db.channel("scores-host-"+room+"-"+i).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"room_code=eq."+room},refreshLiveScores).subscribe();
 }
@@ -207,12 +218,30 @@ async function scoreAnswers(i){ /* Los puntos se acreditan al responder, para mo
 async function advance(i){
  clearInterval(timer);await scoreAnswers(i);
  if(i===19){await db.from("rooms").update({status:"finished"}).eq("code",room).eq("host_token",hostToken)}
- else await db.from("rooms").update({question_index:i+1,question_started_at:new Date().toISOString()}).eq("code",room).eq("host_token",hostToken);
+ else {const started=new Date().toISOString();questionStartedAt=started;await db.from("rooms").update({question_index:i+1,question_started_at:started}).eq("code",room).eq("host_token",hostToken);}
+}
+async function saveGameResult(){
+ if(!player||!room)return;
+ const {data:latest}=await db.from("players").select("score,nickname").eq("id",player.id).single();
+ const {error}=await db.rpc("record_game_result",{p_room_code:room,p_player_id:player.id,p_player_key:playerKey,p_nickname:latest?.nickname||player.nickname,p_score:latest?.score||0});
+ if(error)console.warn("No se pudo guardar el ranking acumulado:",error.message);
 }
 async function showResults(){
- clearInterval(timer);showOnly("game");const ps=await getPlayers();ps.sort((a,b)=>b.score-a.score);
- $("game").innerHTML=`<div class="eyebrow">FIN DE LA PARTIDA</div><h2>¡Eso fue todo, gente!</h2><p class="muted">Clasificación final de Dunder Mifflin.</p>${ps.map((p,i)=>`<div class="rank"><b>${["🥇","🥈","🥉"][i]||"#"+(i+1)} ${esc(p.nickname)}</b><strong>${p.score} pts</strong></div>`).join("")}<div style="margin-top:22px"><button class="primary" id="homeBtn">VOLVER AL INICIO</button></div>`;
+ clearInterval(timer);showOnly("game");await saveGameResult();const ps=await getPlayers();ps.sort((a,b)=>b.score-a.score);
+ $("game").innerHTML=`<div class="eyebrow">FIN DE LA PARTIDA</div><h2>¡Eso fue todo, gente!</h2><p class="muted">Puntajes de esta partida. Tu resultado también se suma al Ranking general.</p>${ps.map((p,i)=>`<div class="rank"><b>${["🥇","🥈","🥉"][i]||"#"+(i+1)} ${esc(p.nickname)}</b><strong>${p.score} pts</strong></div>`).join("")}<div class="resultActions"><button class="primary" id="rankingBtn">VER RANKING TOP 10</button><button class="secondary" id="homeBtn">VOLVER AL INICIO</button></div>`;
  $("homeBtn").onclick=()=>{if(channel)db.removeChannel(channel);location.href=location.pathname};
+ $("rankingBtn").onclick=renderRanking;
+}
+async function renderRanking(){
+ if(!db){showNotice("El ranking requiere conexión con Supabase.");return;}
+ clearInterval(timer);showOnly("ranking");
+ $("ranking").innerHTML='<div class="eyebrow">SALÓN DE LA FAMA</div><h2>Ranking The OfficePedia</h2><p class="muted">Los puntos se acumulan cada vez que jugás.</p><div class="rankingLoading">Cargando ranking…</div><button class="secondary" id="rankingHome">VOLVER</button>';
+ const {data,error}=await db.from("leaderboard").select("nickname,total_score,games_played").order("total_score",{ascending:false}).order("updated_at",{ascending:true}).limit(10);
+ const box=$("ranking").querySelector(".rankingLoading");
+ if(error){box.textContent="No se pudo cargar el ranking. Verificá que hayas ejecutado la última versión de schema.sql.";}
+ else if(!data?.length){box.textContent="Todavía no hay jugadores en el ranking. ¡Creá la primera partida!";}
+ else box.innerHTML=data.map((p,i)=>`<div class="rank"><b>${["🥇","🥈","🥉"][i]||"#"+(i+1)} ${esc(p.nickname)}</b><span><strong>${p.total_score} pts</strong><small>${p.games_played} partidas</small></span></div>`).join("");
+ $("rankingHome").onclick=()=>{showOnly("home")};
 }
 (async function init(){
  const c=new URLSearchParams(location.search).get("room");
