@@ -52,3 +52,11 @@ Reemplazá los archivos del repositorio por los de esta versión y esperá el nu
 
 ## Modo JUGAR (individual)
 En la portada, el botón principal **JUGAR** solicita el nombre del participante y comienza directamente una partida individual, sin mostrar la sala ni requerir crear o unirse a una partida. La dificultad seleccionada se aplica también a este modo. Al responder o agotarse el tiempo, se habilita **SIGUIENTE PREGUNTA**; al terminar, el resultado se suma al ranking general. Internamente se crea una sala privada para reutilizar el mismo sistema de puntuación y ranking.
+
+
+### Actualización de diciembre 2026
+- Las partidas ahora tienen 10 preguntas y 10 segundos por pregunta.
+- Puntaje: 5 puntos si responde correctamente antes de los 5 segundos; 3 puntos después; 0 por respuesta incorrecta.
+- Las preguntas se mezclan y se recorren sin repetirse hasta agotar el banco disponible en ese navegador/anfitrión.
+- Se pueden agregar preguntas propias con respuesta correcta y dificultad. En el juego se generan tres opciones incorrectas a partir del banco de respuestas de esa dificultad.
+- Ejecutá el `schema.sql` completo en Supabase para agregar `question_data` y `custom_questions`.

@@ -20,13 +20,22 @@
         <label class="difficultyLabel" for="difficultySelect">DIFICULTAD</label><select id="difficultySelect" class="difficultySelect"><option value="facil">Fácil</option><option value="medio" selected>Medio</option><option value="dificil">Difícil</option></select>
         <button id="playSoloBtn" class="primary playSoloBtn">JUGAR</button>
         <div class="secondaryActions"><button id="createBtn" class="secondary">CREAR PARTIDA</button><button id="joinToggle" class="secondary">UNIRME A UNA PARTIDA</button></div>
+        <button id="addQuestionToggle" class="addQuestionToggle">+ CREAR UNA PREGUNTA NUEVA</button>
+        <form id="addQuestionForm" class="addQuestionForm hidden">
+          <h3>AGREGAR PREGUNTA</h3>
+          <input id="customQuestionText" maxlength="220" placeholder="Escribí la pregunta" required>
+          <input id="customAnswerText" maxlength="120" placeholder="Escribí la respuesta correcta" required>
+          <select id="customDifficulty" aria-label="Dificultad"><option value="facil">Fácil</option><option value="medio" selected>Medio</option><option value="dificil">Difícil</option></select>
+          <button class="primary" type="submit">GUARDAR PREGUNTA</button>
+          <div id="customQuestionStatus" class="muted"></div>
+        </form>
       </div>
       <div id="joinBox" class="joinbox hidden">
         <input id="roomInput" maxlength="6" placeholder="CÓDIGO DE SALA" autocomplete="off">
         <input id="nameInput" maxlength="18" placeholder="TU NOMBRE" autocomplete="off">
         <button id="joinBtn" class="primary">ENTRAR</button>
       </div>
-      <div class="small">20 preguntas · 20 segundos · competencia amistosa</div>
+      <div class="small">10 preguntas · 10 segundos · competencia amistosa</div>
     </section>
     <section id="lobby" class="panel hidden"></section>
     <section id="game" class="panel hidden"></section>

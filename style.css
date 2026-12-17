@@ -40,3 +40,6 @@ footer{text-align:center;font-size:10px;color:#938b7e;padding:25px 0}
 .secondaryActions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .secondaryActions button{padding:11px 14px;font-size:10px;box-shadow:3px 3px 0 #899097}
 .soloNext{display:block;margin:22px 0 0 auto;min-width:210px}
+
+.addQuestionToggle{background:transparent;color:#77736b;box-shadow:none;font:700 10px 'DM Sans';letter-spacing:1px;padding:8px;margin-top:1px;text-decoration:underline}.addQuestionToggle:hover{transform:none;color:var(--red)}
+.addQuestionForm{width:min(100%,430px);margin:4px auto 0;padding:15px;background:#f4f0e8;border:1px solid #ded6c8;display:flex;flex-direction:column;gap:9px}.addQuestionForm h3{font:600 16px Oswald;margin:0}.addQuestionForm input,.addQuestionForm select{width:100%;padding:11px;font-size:12px}.addQuestionForm button{padding:11px;font-size:11px}.addQuestionForm .muted{min-height:16px;font-size:11px}
