@@ -114,7 +114,7 @@ let difficulty = "medio";
 function currentQuestion(i){return questions[questionOrder[i] ?? i]}
 function shuffledIndexes(n){const a=Array.from({length:n},(_,i)=>i);for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;} 
 const $=id=>document.getElementById(id);
-let room=null, player=null, isHost=false, hostToken=null, channel=null, timer=null, seconds=20, answered=false, seenAnswers=new Set();
+let room=null, player=null, isHost=false, isSolo=false, hostToken=null, channel=null, timer=null, seconds=20, answered=false, seenAnswers=new Set();
 let questionStartedAt=null;
 const PLAYER_KEY_STORAGE="officepedia_player_key";
 let playerKey=localStorage.getItem(PLAYER_KEY_STORAGE);
@@ -124,11 +124,30 @@ function showNotice(msg){$("notice").textContent=msg;$("notice").classList.remov
 function hideNotice(){$("notice").classList.add("hidden")}
 function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 function showOnly(id){["lobby","game","ranking"].forEach(x=>$(x).classList.toggle("hidden",x!==id));$("app").querySelector(".hero").classList.toggle("hidden",id!=="home")}
-function resetHome(){clearInterval(timer);if(channel)db?.removeChannel(channel);room=null;player=null;isHost=false;showOnly("home")}
+function resetHome(){clearInterval(timer);if(channel)db?.removeChannel(channel);room=null;player=null;isHost=false;isSolo=false;showOnly("home")}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 $("joinToggle").onclick=()=>$("joinBox").classList.toggle("hidden");
 $("rankingNav").onclick=renderRanking;
+$("playSoloBtn").onclick=async()=>{
+ if(!db){showNotice("Antes de jugar, configurá las credenciales de Supabase en app.js y ejecutá schema.sql. Mirá README.md.");return}
+ const nickname=(prompt("¿Cómo querés que aparezca tu nombre en el ranking?","")||"").trim();
+ if(!nickname){showNotice("Ingresá tu nombre para comenzar.");return}
+ $("playSoloBtn").disabled=true;
+ try{
+  const c=code();hostToken=crypto.randomUUID();localStorage.setItem("office_host_"+c,hostToken);
+  difficulty=$("difficultySelect").value;questions=questionSets[difficulty];questionOrder=shuffledIndexes(questions.length).slice(0,20);
+  const {error}=await db.from("rooms").insert({code:c,host_token:hostToken,status:"lobby",question_index:0,difficulty,question_order:questionOrder});
+  if(error)throw new Error(error.message);
+  const {data:p,error:pe}=await db.from("players").insert({room_code:c,nickname,score:0,last_answer:null,last_question:null}).select().single();
+  if(pe){await db.from("rooms").delete().eq("code",c);throw new Error(pe.message)}
+  room=c;player=p;isHost=true;isSolo=true;hideNotice();
+  const started=new Date().toISOString();questionStartedAt=started;
+  const {error:se}=await db.from("rooms").update({status:"playing",question_index:0,question_started_at:started}).eq("code",room).eq("host_token",hostToken);
+  if(se)throw new Error(se.message);
+  await enterGameSolo();
+ }catch(e){showNotice("No se pudo iniciar la partida: "+e.message);$("playSoloBtn").disabled=false}
+};
 $("createBtn").onclick=async()=>{
  if(!db){showNotice("Antes de crear partidas, configurá las credenciales de Supabase en app.js y ejecutá schema.sql. Mirá README.md.");return}
  const nickname=(prompt("¿Con qué nombre querés aparecer en el ranking?","Anfitrión")||"").trim();
@@ -152,6 +171,11 @@ $("joinBtn").onclick=async()=>{
  if(pe){showNotice("No se pudo ingresar: "+pe.message);return}
  room=c;player=p;isHost=false;difficulty=r.difficulty||"medio";questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i);await enterLobby();
 };
+async function enterGameSolo(){
+ hideNotice();showOnly("game");
+ channel=db.channel("room-"+room).on("postgres_changes",{event:"UPDATE",schema:"public",table:"rooms",filter:"code=eq."+room},payload=>onRoomChange(payload.new)).subscribe();
+ renderPlayerQuestion(0);
+}
 async function enterLobby(){
  hideNotice();showOnly("lobby");
  channel=db.channel("room-"+room).on("postgres_changes",{event:"*",schema:"public",table:"players",filter:"room_code=eq."+room},()=>refreshLobby())
@@ -172,15 +196,16 @@ async function refreshLobby(){
  if(isHost)$("startBtn").onclick=startGame;
 }
 async function startGame(){const started=new Date().toISOString();questionStartedAt=started;await db.from("rooms").update({status:"playing",question_index:0,question_started_at:started}).eq("code",room).eq("host_token",hostToken)}
-async function onRoomChange(r){if(r.difficulty){difficulty=r.difficulty;questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i)}if(r.question_started_at)questionStartedAt=r.question_started_at;if(r.status==="playing"){if(isHost)renderHostQuestion(r.question_index);else renderPlayerQuestion(r.question_index)}if(r.status==="finished")showResults()}
+async function onRoomChange(r){if(r.difficulty){difficulty=r.difficulty;questions=questionSets[difficulty]||questionSets.medio;questionOrder=r.question_order||Array.from({length:20},(_,i)=>i)}if(r.question_started_at)questionStartedAt=r.question_started_at;if(r.status==="playing"){if(isSolo||!isHost)renderPlayerQuestion(r.question_index);else renderHostQuestion(r.question_index)}if(r.status==="finished")showResults()}
 function renderPlayerQuestion(i){
  showOnly("game");answered=false;seconds=20;
  const q=currentQuestion(i);if(!q){showResults();return}
- $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta antes de que termine el tiempo.</div><div id="liveScores" class="liveScores"></div>`;
+ $("game").innerHTML=`<div class="questiontop"><span class="eyebrow">PREGUNTA ${i+1} / 20</span><span class="timer" id="timer">20</span></div><div class="progress"><div class="bar" style="width:${(i/20)*100}%"></div></div><div class="question">${esc(q.q)}</div><div class="answers">${q.a.map((a,n)=>`<button class="answer a${n}" data-n="${n}"><b>${"ABCD"[n]}</b>${esc(a)}</button>`).join("")}</div><div class="status" id="answerStatus">Elegí tu respuesta antes de que termine el tiempo.</div><div id="liveScores" class="liveScores"></div>${isSolo?`<button class="primary soloNext hidden" id="soloNextBtn">${i===19?"VER RESULTADOS":"SIGUIENTE PREGUNTA"}</button>`:""}`;
  document.querySelectorAll(".answer").forEach(b=>b.onclick=()=>submitAnswer(i,+b.dataset.n));
+ if(isSolo){const next=$("soloNextBtn");if(next)next.onclick=()=>advance(i)}
  refreshLiveScores();
  db.channel("scores-"+room+"-"+i).on("postgres_changes",{event:"UPDATE",schema:"public",table:"players",filter:"room_code=eq."+room},refreshLiveScores).subscribe();
- db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>{questionStartedAt=data?.question_started_at||questionStartedAt;runTimer(()=>{document.querySelectorAll(".answer").forEach(b=>b.disabled=true);$("answerStatus").textContent="¡Se terminó el tiempo! Esperá la siguiente pregunta."},questionStartedAt)});
+ db.from("rooms").select("question_started_at").eq("code",room).single().then(({data})=>{questionStartedAt=data?.question_started_at||questionStartedAt;runTimer(()=>{document.querySelectorAll(".answer").forEach(b=>b.disabled=true);$("answerStatus").textContent=isSolo?"¡Se terminó el tiempo!":"¡Se terminó el tiempo! Esperá la siguiente pregunta.";if(isSolo){const next=$("soloNextBtn");if(next)next.classList.remove("hidden")}},questionStartedAt)});
 }
 async function submitAnswer(i,n){
  if(answered)return;answered=true;clearInterval(timer);
@@ -192,7 +217,8 @@ async function submitAnswer(i,n){
  const {error}=await db.from("players").update({last_answer:n,last_question:i,score:(current?.score||0)+points}).eq("id",player.id);
  document.querySelectorAll(".answer").forEach(b=>{b.disabled=true;const option=+b.dataset.n;if(option===q.c)b.classList.add("correct");if(option===n&&!correct)b.classList.add("wrong","selected")});
  const correctText=q.a[q.c];
- $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":(correct?`¡Correcto! +${points} puntos${points===5?" (antes de 10 segundos)":""}.`:`Incorrecto. La respuesta correcta era: ${correctText}.`)+" Esperá al resto.";
+ $("answerStatus").textContent=error?"No se pudo enviar la respuesta.":(correct?`¡Correcto! +${points} puntos${points===5?" (antes de 10 segundos)":""}.`:`Incorrecto. La respuesta correcta era: ${correctText}.`)+(isSolo?"":" Esperá al resto.");
+ if(isSolo){const next=$("soloNextBtn");if(next)next.classList.remove("hidden")}
 }
 function renderHostQuestion(i){
  showOnly("game");clearInterval(timer);seconds=20;answered=false;seenAnswers=new Set();

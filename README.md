@@ -48,3 +48,7 @@ Para habilitar el ranking global, ejecutá nuevamente el archivo `schema.sql` co
 - La identidad del ranking se conserva mediante un identificador guardado en el navegador. Si se cambia de navegador o se borra el almacenamiento local, se genera una identidad nueva.
 
 Reemplazá los archivos del repositorio por los de esta versión y esperá el nuevo despliegue de Vercel. No compartas nunca claves `service_role`.
+
+
+## Modo JUGAR (individual)
+En la portada, el botón principal **JUGAR** solicita el nombre del participante y comienza directamente una partida individual, sin mostrar la sala ni requerir crear o unirse a una partida. La dificultad seleccionada se aplica también a este modo. Al responder o agotarse el tiempo, se habilita **SIGUIENTE PREGUNTA**; al terminar, el resultado se suma al ranking general. Internamente se crea una sala privada para reutilizar el mismo sistema de puntuación y ranking.
